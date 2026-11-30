@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { ApplicationRecord, CounselorStudent, ConsultationStatus, ConsultationOutcome, EnrolmentChoice } from '../types';
 import { OFFER_STATUS_STYLES, VISA_STATUS_STYLES, isVisaUnlocked, isClosedAfterRefund, ENROLMENT_CHECKLIST_ITEMS, enrolmentChecklistCounts, checklistCompleteCount, checklistTotalCount, formatAcademic, isStudyCase } from '../clientPipeline';
-import { EnrolmentModal } from './StudentDetailDrawer';
+import { EnrolmentModal, FollowUpScheduler } from './StudentDetailDrawer';
 import ClientDetailsEditor, { EditDetailsButton, MissingDetailsNotice, missingDetails } from './ClientDetailsEditor';
 import CommunicationLog from './CommunicationLog';
 import { clientIdFor } from '../clientId';
@@ -247,6 +247,9 @@ export default function StudentProfile({ student, applications, onClose, onUpdat
             )}
           </div>
 
+          {/* Follow-up scheduling — reschedule the next visit without leaving the Follow-ups page */}
+          {status === 'Follow Up' && <FollowUpScheduler student={student} onConfirm={onUpdate} />}
+
           {/* Outcome decision — shown when Consultation Complete */}
           {status === 'Consultation Complete' && (
             <div className="bg-white rounded-2xl border border-grey-border p-6">
@@ -382,7 +385,7 @@ export default function StudentProfile({ student, applications, onClose, onUpdat
       </div>
 
       {showEnrolmentModal && (
-        <EnrolmentModal onConfirm={handleConfirmEnrolment} onClose={() => setShowEnrolmentModal(false)} />
+        <EnrolmentModal clientCountries={student.country} onConfirm={handleConfirmEnrolment} onClose={() => setShowEnrolmentModal(false)} />
       )}
 
       {editingDetails && (
