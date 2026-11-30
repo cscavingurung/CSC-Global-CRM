@@ -248,7 +248,83 @@ export default function CounselorOverview({ counselorName, counselorStudents, ap
         <PeriodFilter value={period} onChange={setPeriod} />
       </div>
 
+      {/* Upcoming follow-ups + client updates — first thing below the period filter, so they show without scrolling */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="stat-card">
+          <h3 className="text-base font-semibold text-navy mb-4">Upcoming Follow-ups</h3>
+          {upcomingFollowUps.length > 0 ? (
+            <div className="space-y-0">
+              {upcomingFollowUps.map((s) => {
+                const due = new Date(`${s.date}T00:00:00`);
+                const isOverdue = dateKey(due) < dateKey(new Date());
+                const isToday = dateKey(due) === dateKey(new Date());
+                return (
+                  <button
+                    key={s.key}
+                    type="button"
+                    onClick={() => (s.kind === 'refund' ? openUpdate(s.id) : onNavigate?.('follow-ups', { openClientId: s.id }))}
+                    className={`flex items-center justify-between gap-2 py-2.5 border-b border-grey-border last:border-0 ${CLICKABLE_ROW}`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-navy truncate">{s.name}</p>
+                      <p className="text-xs text-gray-500 truncate">
+                        <span className={isOverdue ? 'text-red-600 font-medium' : ''}>{isOverdue ? 'Overdue · ' : isToday ? 'Today · ' : ''}</span>
+                        {due.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {s.note ? ` · ${s.note}` : ''}
+                      </p>
+                    </div>
+                    {s.kind === 'refund' && (
+                      <span className="text-xs font-medium px-2.5 py-1 rounded-full flex-shrink-0 bg-purple-50 text-purple-700">Refund</span>
+                    )}
+                    {s.temperature && (
+                      <span className={`text-xs font-medium px-2.5 py-1 rounded-full border flex-shrink-0 ${LEAD_TEMPERATURE_STYLES[s.temperature]}`}>
+                        {s.temperature}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-sm text-gray-400 text-center py-6">No follow-ups scheduled.</p>
+          )}
+        </div>
 
+        <div className="stat-card">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <h3 className="text-base font-semibold text-navy">My Clients' Updates</h3>
+            <span className="text-xs text-gray-400">
+              {newUpdateCount > 0 ? `${newUpdateCount} since your last sign-in` : 'Nothing new since your last sign-in'}
+            </span>
+          </div>
+          {updates.length > 0 ? (
+            <div className="space-y-0">
+              {updates.map((event) => {
+                const isNew = !!lastLoginAt && event.date > lastLoginAt;
+                return (
+                  <button
+                    key={event.key}
+                    type="button"
+                    onClick={() => openUpdate(event.appId)}
+                    className={`flex items-center justify-between gap-2 py-2.5 border-b border-grey-border last:border-0 ${CLICKABLE_ROW}`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-navy truncate">{event.name}</p>
+                      <p className="text-xs text-gray-500 truncate">{event.description}</p>
+                      <p className="text-[11px] text-gray-400 truncate mt-0.5">
+                        {formatActivityTime(event.date, event.hasTime)}{event.by ? ` · by ${event.by}` : ''}
+                      </p>
+                    </div>
+                    {isNew && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-navy/10 text-navy flex-shrink-0">New</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-sm text-gray-400 text-center py-6">No updates on your clients yet.</p>
+          )}
+        </div>
+      </div>
 
       {/* My Performance — read-only figures from the CRM and the finance ledger */}
       <section>
@@ -330,83 +406,6 @@ export default function CounselorOverview({ counselorName, counselorStudents, ap
         )}
       </section>
 
-      {/* Upcoming follow-ups + client updates */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="stat-card">
-          <h3 className="text-base font-semibold text-navy mb-4">Upcoming Follow-ups</h3>
-          {upcomingFollowUps.length > 0 ? (
-            <div className="space-y-0">
-              {upcomingFollowUps.map((s) => {
-                const due = new Date(`${s.date}T00:00:00`);
-                const isOverdue = dateKey(due) < dateKey(new Date());
-                const isToday = dateKey(due) === dateKey(new Date());
-                return (
-                  <button
-                    key={s.key}
-                    type="button"
-                    onClick={() => (s.kind === 'refund' ? openUpdate(s.id) : onNavigate?.('follow-ups', { openClientId: s.id }))}
-                    className={`flex items-center justify-between gap-2 py-2.5 border-b border-grey-border last:border-0 ${CLICKABLE_ROW}`}
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-navy truncate">{s.name}</p>
-                      <p className="text-xs text-gray-500 truncate">
-                        <span className={isOverdue ? 'text-red-600 font-medium' : ''}>{isOverdue ? 'Overdue · ' : isToday ? 'Today · ' : ''}</span>
-                        {due.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-                        {s.note ? ` · ${s.note}` : ''}
-                      </p>
-                    </div>
-                    {s.kind === 'refund' && (
-                      <span className="text-xs font-medium px-2.5 py-1 rounded-full flex-shrink-0 bg-purple-50 text-purple-700">Refund</span>
-                    )}
-                    {s.temperature && (
-                      <span className={`text-xs font-medium px-2.5 py-1 rounded-full border flex-shrink-0 ${LEAD_TEMPERATURE_STYLES[s.temperature]}`}>
-                        {s.temperature}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="text-sm text-gray-400 text-center py-6">No follow-ups scheduled.</p>
-          )}
-        </div>
-
-        <div className="stat-card">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <h3 className="text-base font-semibold text-navy">My Clients' Updates</h3>
-            <span className="text-xs text-gray-400">
-              {newUpdateCount > 0 ? `${newUpdateCount} since your last sign-in` : 'Nothing new since your last sign-in'}
-            </span>
-          </div>
-          {updates.length > 0 ? (
-            <div className="space-y-0">
-              {updates.map((event) => {
-                const isNew = !!lastLoginAt && event.date > lastLoginAt;
-                return (
-                  <button
-                    key={event.key}
-                    type="button"
-                    onClick={() => openUpdate(event.appId)}
-                    className={`flex items-center justify-between gap-2 py-2.5 border-b border-grey-border last:border-0 ${CLICKABLE_ROW}`}
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-navy truncate">{event.name}</p>
-                      <p className="text-xs text-gray-500 truncate">{event.description}</p>
-                      <p className="text-[11px] text-gray-400 truncate mt-0.5">
-                        {formatActivityTime(event.date, event.hasTime)}{event.by ? ` · by ${event.by}` : ''}
-                      </p>
-                    </div>
-                    {isNew && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-navy/10 text-navy flex-shrink-0">New</span>}
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="text-sm text-gray-400 text-center py-6">No updates on your clients yet.</p>
-          )}
-        </div>
-      </div>
     </div>
   );
 }
